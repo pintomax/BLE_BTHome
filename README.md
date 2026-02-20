@@ -1,4 +1,4 @@
-# This is Python virtual env folder for latest esphome version 2026.1.5
+# This is Python virtual env folder for latest ESPHome version 2026.1.5, Home Assistant version 2026.1.2
 
 # Ubuntu 24 LTS
 
@@ -12,3 +12,7 @@ source venv/bin/activate
 # 3 compile and upload via USB
 
 esphome run blebthome.yaml
+
+# 4 Make sure BTHome integration exists in Home Assistant
+
+# 5 check Home Assistant for a new BTHome device and connect by using the encryption key in blebthome.yaml
