@@ -11,7 +11,9 @@ python3 -m venv ./venv
 # 2 activate it
 source venv/bin/activate
 
-# 3 compile and upload via USB
+# 3 connect DHT11 sensor to ESP32 nodemcu 32S
+
+# 4 compile and upload via USB
 
 esphome run blebthome.yaml
 
