@@ -1,0 +1,135 @@
+################################
+# BLE BTHome sensor
+#
+# Massimiliano Pinto 2024
+#
+# massimiliano.pinto@gmail.com
+#
+#
+# build & run
+#
+# esphome run $file.yaml
+#
+# ESPHome 2026.1.5
+#
+# RAM:   [=         ]  10.7% (used 34920 bytes from 327680 bytes)
+# Flash: [===       ]  33.9% (used 622187 bytes from 1835008 bytes)
+# 
+###############################
+
+esphome:
+  name: bthome1
+
+  # ESPHome 2026 + Arduino: avoid duplicate app_main (see keyboard fix)
+  platformio_options:
+    framework: arduino
+    build_flags:
+      - "-Wl,--allow-multiple-definition"
+
+  libraries:
+    - esp32_ble_tracker=h2zero/NimBLE-Arduino  #  2.3.7 version
+    - BTHome=https://github.com/Chreece/BTHomeV2-ESP32-example.git # 0.0.0+20260216153049.sha.6b3cb7b
+
+external_components:
+  - source: ./components
+    components: [ "ehBTHome"]
+    refresh: always
+
+esp32:
+  #board: nodemcu-32s
+  board: esp32dev
+  framework:
+    type: arduino
+
+deep_sleep:
+  run_duration: 30s
+  sleep_duration: 40s
+  id: deep_sleep_1
+
+# Enable logging
+logger:
+  level: DEBUG
+
+##### Use external component(s)
+ehBTHome:
+  id: bthome
+  # 16 hex bytes as 32 chars string representation
+  passkey: 131d39c1d7cc1ab1aee224cd096db93a
+  device_name: "ESP32-BT-1"
+
+# DHT11 sensor
+sensor:
+  - platform: dht
+    pin: 5
+    model: DHT11
+    temperature:
+      id : dht11_t
+    humidity:
+      id: dht11_h
+    update_interval: 5s
+
+  - platform: template
+    name: "BLE BTHome free RAM"
+    entity_category: "diagnostic"
+    unit_of_measurement: 'Kb'
+    internal: true
+    id: free_m
+    lambda: |-
+            return (heap_caps_get_free_size(MALLOC_CAP_DEFAULT)/1024);
+
+# Execute every x seconds/minutes etc
+interval:
+  - interval: 10seconds
+    then:
+      - lambda: |-
+          uint64_t counter = id(g_counter);
+          uint8_t device_state = STATE_OFF;
+
+          ESP_LOGD("advertisement", "BLE start advertisement");
+
+          bthome->resetMeasurement();
+
+          bthome->start();
+
+          if (counter && counter % 1 == 0) {
+                  device_state = STATE_ON;
+          }
+
+          id(g_counter) += 1;
+
+          if (id(dht11_t).state != NAN && id(dht11_t).state > 0) {
+                bthome->addMeasurement(ID_TEMPERATURE_PRECISE, id(dht11_t).state);
+          }
+
+          if (id(dht11_h).state != NAN && id(dht11_h).state != 255) {
+                bthome->addMeasurement(ID_HUMIDITY, id(dht11_h).state);
+          }
+
+          bthome->addMeasurement_state(STATE_CONNECTIVITY, device_state);
+          bthome->addMeasurement(ID_COUNT, counter);
+          bthome->addMeasurement(ID_COUNT2, id(free_m).state);
+
+          //bthome->addMeasurement(ID_PRESSURE, 1023.86f);
+          //bthome->addMeasurement(ID_ILLUMINANCE, 50.81f);
+          //bthome->addMeasurement_state(STATE_POWER_ON, STATE_ON);
+          //bthome->addMeasurement(ID_CO2, (uint64_t)1208);
+          //bthome->addMeasurement(ID_TVOC, (uint64_t)350);
+          //bthome->addMeasurement_state(STATE_LOCK, device_state);
+
+          String msg = "DHT11@BLE2.3";
+          bthome->addMeasurement(ID_TEXT, (uint8_t *)msg.c_str(), msg.length());
+
+          uint8_t raw[] = "v2.3.7"; 
+          bthome->addMeasurement(ID_RAW, raw, sizeof(raw)-1);
+
+          bthome->sendPacket();
+
+          bthome->stop();
+
+          ESP_LOGD("advertisement", "BLE advertisement done, counter %d", counter);
+
+globals:
+   - id: g_counter
+     type: int
+     restore_value: no
+     initial_value: '0'
