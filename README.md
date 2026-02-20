@@ -1,5 +1,7 @@
 # This is Python virtual env folder for latest ESPHome version 2026.1.5, Home Assistant version 2026.1.2
 
+# Use Espressif ESP32 WROOM-32
+
 # Ubuntu 24 LTS
 
 # 1 create virtual env (venv)
